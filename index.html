@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PinnedSJ | Downtown San Jose</title>
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        /* --- BRANDING & THEME --- */
+        :root {
+            --wood: #4a2c1a; --cork: #d2b48c; --paper: #fdf6e3;
+            --accent: #d35400; --text: #2c3e50;
+        }
+        body { margin: 0; background: #2c2c2c; font-family: 'Georgia', serif; color: var(--text); }
+
+        /* --- THE BOARD --- */
+        #corkboard {
+            border: 25px solid var(--wood);
+            background: var(--cork);
+            padding: 40px; min-height: 100vh; position: relative;
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.3);
+        }
+
+        /* --- FLYER LAYOUT --- */
+        .flyer-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); 
+            gap: 40px; padding: 20px; 
+        }
+
+        .flyer {
+            background: var(--paper); padding: 20px;
+            box-shadow: 10px 10px 20px rgba(0,0,0,0.3);
+            transform: rotate(-1.5deg); transition: 0.3s;
+            position: relative;
+        }
+        .flyer:hover { transform: rotate(0deg) scale(1.03); z-index: 10; }
+        
+        /* --- MAP LAYER --- */
+        #map-container { height: 600px; display: none; border: 5px solid var(--wood); }
+    </style>
+</head>
+<body>
+
+<nav>
+    <button onclick="App.setView('board')">Bulletin Board</button>
+    <button onclick="App.setView('map')">Map</button>
+</nav>
+
+<div id="corkboard">
+    <div id="flyer-grid" class="flyer-grid"></div>
+</div>
+
+<div id="map-container"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    /**
+     * CORE ENGINE: PinnedSJ
+     * Handles data persistence, CRUD, and UI orchestration.
+     */
+    const App = {
+        data: JSON.parse(localStorage.getItem('pinnedSJ_db')) || [],
+
+        init() {
+            if(this.data.length === 0) {
+                this.data = [
+                    { id: 1, title: "Downtown Farmers’ Market", cat: "Weekly Market", addr: "101 Paseo de San Antonio", vendors: ["Xiong Farms", "Lopez Family Farm"] },
+                    { id: 2, title: "SoFA Market", cat: "Food Hall", addr: "387 South First Street", vendors: ["Vietnoms", "3 Hermanos"] }
+                ];
+                this.save();
+            }
+            this.render();
+        },
+
+        save() { localStorage.setItem('pinnedSJ_db', JSON.stringify(this.data)); },
+
+        render() {
+            const grid = document.getElementById('flyer-grid');
+            grid.innerHTML = this.data.map(f => `
+                <div class="flyer">
+                    <h3>${f.title}</h3>
+                    <p><strong>Category:</strong> ${f.cat}</p>
+                    <p>📍 ${f.addr}</p>
+                    <button onclick="App.delete(${f.id})">Delete</button>
+                </div>
+            `).join('');
+        },
+
+        delete(id) {
+            this.data = this.data.filter(f => f.id !== id);
+            this.save();
+            this.render();
+        },
+
+        setView(view) {
+            document.getElementById('corkboard').style.display = view === 'board' ? 'block' : 'none';
+            document.getElementById('map-container').style.display = view === 'map' ? 'block' : 'none';
+        }
+    };
+
+    App.init();
+</script>
+</body>
+</html>
